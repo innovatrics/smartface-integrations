@@ -348,7 +348,7 @@
 
   /* The confirmation modal follows the server state (pending), so a push never loses it. */
   var CONFIRM_TEXT = {
-    release: 'Release bike lock {locker}? It will no longer be yours.',
+    release: 'Release bike lock {locker}? It opens first so you can take your bike out, then it is no longer yours.',
     take: 'Take bike lock {locker}? It will be assigned to you and unlocked right away.'
   };
   function syncConfirm(pending) {

@@ -100,7 +100,6 @@
     'Locker {locker} is now yours and unlocked': 'Skrinka {locker} je teraz vaša a je odomknutá',
 
     // confirmations (screen)
-    'Release bike lock {locker}? It will no longer be yours.': 'Uvoľniť zámok na bicykel {locker}? Už nebude váš.',
     'Take bike lock {locker}? It will be assigned to you and unlocked right away.': 'Vziať si zámok na bicykel {locker}? Hneď vám bude priradený a odomknutý.',
 
     // ---------- maintenance / superadmin ----------
@@ -140,6 +139,20 @@
     'Tap a free locker, then confirm. It is assigned to you and unlocked right away.': 'Ťuknite na voľnú skrinku a potvrďte. Hneď vám bude priradená a odomknutá.',
 
     // ---------- bike locks ----------
+    'Release bike lock {locker}? It opens first so you can take your bike out, then it is no longer yours.': 'Uvoľniť zámok na bicykel {locker}? Najprv sa otvorí, aby ste si mohli vybrať bicykel, potom už nebude váš.',
+    'Lock {locker} is open and released': 'Zámok {locker} je otvorený a uvoľnený',
+    'Take your bike out and close the lock.': 'Vyberte si bicykel a zamknite zámok.',
+    'Could not open {locker}. It is still yours. Please try again or contact the reception.': '{locker} sa nepodarilo otvoriť. Zostáva váš. Skúste to znova alebo sa obráťte na recepciu.',
+    '{locker} is open, but it could not be released. Please contact the reception.': '{locker} je otvorený, ale nepodarilo sa ho uvoľniť. Obráťte sa, prosím, na recepciu.',
+    'Lock': 'Zámok',
+    'Your lock': 'Váš zámok',
+    'Free locks': 'Voľné zámky',
+    'Tap Unlock to open your lock, or Release to give it back.': 'Ťuknite na Odomknúť a otvorte zámok, alebo na Uvoľniť a vráťte ho.',
+    'Your lock is at {stand}.': 'Váš zámok je na stojane {stand}.',
+    'Your lock is at another stand.': 'Váš zámok je na inom stojane.',
+    'Lock {locker} is unlocked': 'Zámok {locker} je odomknutý',
+    'Lock {locker} is now assigned to you and unlocked': 'Zámok {locker} je teraz váš a je odomknutý',
+    'If you have a bike lock at this stand you can unlock or release it here. No lock yet? Pick a free one (green).': 'Ak máte zámok na bicykel na tomto stojane, môžete ho tu odomknúť alebo uvoľniť. Ešte nemáte zámok? Vyberte si voľný (zelený).',
     'Bike locks': 'Zámky na bicykle',
     'Bike locks at this stand': 'Zámky na bicykle na tomto stojane',
     '{locker}, available': '{locker}, voľná',
@@ -376,7 +389,6 @@
     'Locker {locker} is now yours and unlocked': 'La taquilla {locker} ahora es tuya y está abierta',
 
     // confirmations (screen)
-    'Release bike lock {locker}? It will no longer be yours.': '¿Liberar el candado de bicicleta {locker}? Dejará de ser tuyo.',
     'Take bike lock {locker}? It will be assigned to you and unlocked right away.': '¿Coger el candado de bicicleta {locker}? Se te asignará y se abrirá enseguida.',
 
     // ---------- maintenance / superadmin ----------
@@ -416,6 +428,20 @@
     'Tap a free locker, then confirm. It is assigned to you and unlocked right away.': 'Toca una taquilla libre y confirma. Se te asignará y se abrirá enseguida.',
 
     // ---------- bike locks ----------
+    'Release bike lock {locker}? It opens first so you can take your bike out, then it is no longer yours.': '¿Liberar el candado de bicicleta {locker}? Primero se abre para que saques tu bicicleta y después dejará de ser tuyo.',
+    'Lock {locker} is open and released': 'El candado {locker} está abierto y liberado',
+    'Take your bike out and close the lock.': 'Saca tu bicicleta y cierra el candado.',
+    'Could not open {locker}. It is still yours. Please try again or contact the reception.': 'No se ha podido abrir {locker}. Sigue siendo tuyo. Inténtalo de nuevo o contacta con recepción.',
+    '{locker} is open, but it could not be released. Please contact the reception.': '{locker} está abierto, pero no se ha podido liberar. Contacta con recepción, por favor.',
+    'Lock': 'Candado',
+    'Your lock': 'Tu candado',
+    'Free locks': 'Candados libres',
+    'Tap Unlock to open your lock, or Release to give it back.': 'Toca Abrir para abrir tu candado, o Liberar para devolverlo.',
+    'Your lock is at {stand}.': 'Tu candado está en {stand}.',
+    'Your lock is at another stand.': 'Tu candado está en otro aparcamiento.',
+    'Lock {locker} is unlocked': 'Candado {locker} abierto',
+    'Lock {locker} is now assigned to you and unlocked': 'El candado {locker} ahora es tuyo y está abierto',
+    'If you have a bike lock at this stand you can unlock or release it here. No lock yet? Pick a free one (green).': 'Si tienes un candado de bicicleta en este aparcamiento, aquí puedes abrirlo o liberarlo. ¿Aún no tienes? Elige uno libre (verde).',
     'Bike locks': 'Candados para bicicletas',
     'Bike locks at this stand': 'Candados para bicicletas de este aparcamiento',
     '{locker}, available': '{locker}, libre',

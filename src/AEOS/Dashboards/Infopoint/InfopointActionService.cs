@@ -198,7 +198,16 @@ namespace Innovatrics.SmartFace.Integrations.AeosDashboards.Infopoint
                     if (s.Pending?.Kind != "release") return ActionOutcome.Refused("Nothing to confirm.");
                     var l = Mine(s.Pending.Locker);
                     if (l == null) return ActionOutcome.Refused("No locker of yours here.");
-                    return await Run(c, s, "released", l, () => Write("release", c, s, l));
+                    if (cloak) return await Run(c, s, "released", l, () => Write("release", c, s, l));
+                    // Bike locks: open first, release only once it is open, so nobody gives up a lock with their bike
+                    // still locked in it. If it does not open, it stays theirs.
+                    return await Run(c, s, "released", l, async () =>
+                    {
+                        var opened = await Write("unlock", c, s, l);
+                        if (!opened.ok) return (false, opened.message ?? $"Could not open {l.Name}. It is still yours. Please try again or contact the reception.");
+                        var released = await Write("release", c, s, l);
+                        return released.ok ? released : (false, released.message ?? $"{l.Name} is open, but it could not be released. Please contact the reception.");
+                    });
                 }
 
                 case "take-confirm":

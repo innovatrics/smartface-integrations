@@ -17,7 +17,7 @@
 
   var RESULT = {
     unlocked: 'Lock {locker} is unlocked',
-    released: 'Lock {locker} is released',
+    released: 'Lock {locker} is open and released',
     taken: 'Lock {locker} is now assigned to you and unlocked'
   };
 
@@ -44,9 +44,12 @@
       // After unlock / release / take (or an error): status + countdown, then automatic log out.
       if (se.result) {
         var side = h('div', { class: 'kiosk__side card stack' },
-          ui.eyebrow('Locker'),
+          ui.eyebrow('Lock'),
           h('span', { class: 'kiosk__number', text: se.result.locker }));
-        return [ui.result(se, RESULT), side];
+        var main = ui.result(se, RESULT);
+        // Release opens the lock first: remind them to take the bike.
+        if (se.result.success && se.result.kind === 'released') main.insertBefore(ui.lede('Take your bike out and close the lock.'), main.lastChild);
+        return [main, side];
       }
 
       if (v.situation === 'this-stand') {
