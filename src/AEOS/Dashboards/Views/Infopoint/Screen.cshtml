@@ -1,0 +1,191 @@
+@using Innovatrics.SmartFace.Integrations.AeosDashboards
+@model ScreenPageModel
+@{
+    Layout = null;
+    var typeIcon = Model.ScreenType switch
+    {
+        "bikeLocks" => "bike",
+        "courierDeliveryMail" => "package",
+        "courierDeliveryFood" => "utensils",
+        "cloakRoom" => "shirt",
+        "personalLocker" => "lock",
+        _ => "lock"
+    };
+}
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@functions {
+    // Cache-busting: the file's last change time, so a browser never keeps an old CSS/JS.
+    private string V(string path) =>
+        System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(Env.WebRootPath, path)).Ticks.ToString("x");
+    // The icon sprite gets new icons over time: version it too, or a browser keeps showing empty icons.
+    private string IconsUrl => "/tricsy/icons/tricsy-icons.svg?v=" + V("tricsy/icons/tricsy-icons.svg");
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=1024, height=600, initial-scale=1, user-scalable=no">
+    <title>@Model.Title</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/tricsy/fonts/fonts.css">
+    <link rel="stylesheet" href="/tricsy/css/tricsy.css">
+    <link rel="stylesheet" href="/infopoint/infopoint.css?v=@V("infopoint/infopoint.css")">
+</head>
+<body class="kiosk-body">
+<main id="main" class="kiosk" data-screen-type="@Model.ScreenType">
+    <header class="kiosk__head">
+        <span class="logo logo--symbol" role="img" aria-label="Tricsy" style="height:32px"></span>
+        <div class="kiosk__title">
+            <span class="label-mono" data-i18n>Infopoint</span>
+            <h1>@Model.Title</h1>
+        </div>
+        <div class="kiosk__meta">
+            @if (Model.Preview)
+            {
+                <span class="label-mono kiosk__preview" data-i18n>Preview · fake data</span>
+            }
+            @if (Model.DryRun)
+            {
+                <span class="badge badge--warning" data-i18n>Dry run</span>
+            }
+            <span id="kiosk-clock" class="kiosk__clock" aria-hidden="true"></span>
+            <button type="button" class="btn btn--secondary kiosk__help" data-dialog-open="kiosk-help" aria-label="Help: more details" data-i18n-label>
+                <svg class="icon icon--xl" aria-hidden="true"><use href="@(IconsUrl)#circle-help"></use></svg>
+            </button>
+        </div>
+    </header>
+
+    <section id="kiosk-content" class="kiosk__content" aria-live="polite"></section>
+
+    <footer class="kiosk__foot">
+        <div class="kiosk__status">
+            <span id="kiosk-status" class="badge">Live</span>
+            <span id="kiosk-method" class="tag" hidden></span>
+            <svg class="icon icon--lg kiosk__glyph" aria-hidden="true"><use href="@(IconsUrl)#@typeIcon"></use></svg>
+            <div id="kiosk-others" class="kiosk__others" role="group" aria-label="Your other lockers" data-i18n-label hidden></div>
+        </div>
+        <div class="kiosk__countdown">
+            <div id="kiosk-timer" class="kiosk__timer" hidden><div id="kiosk-timer-fill" class="kiosk__timer-fill"></div></div>
+            <span id="kiosk-seconds" class="label-mono" hidden></span>
+        </div>
+        <div class="cluster">
+            @if (Model.DryRun)
+            {
+                <button type="button" class="btn btn--sm btn--ghost kiosk__test" data-dialog-open="kiosk-test" aria-label="Dry run test panel">Test</button>
+            }
+            <button id="kiosk-done" type="button" class="btn btn--secondary btn--lg" data-i18n hidden>Log out</button>
+        </div>
+    </footer>
+</main>
+
+<dialog id="kiosk-help" class="dialog kiosk-dialog" aria-labelledby="kiosk-help-title">
+    <div class="dialog__head">
+        <h2 id="kiosk-help-title" data-i18n>More details</h2>
+        <button type="button" class="dialog__close" data-dialog-close aria-label="Close" data-i18n-label>
+            <svg class="icon icon--xl" aria-hidden="true"><use href="@(IconsUrl)#x"></use></svg>
+        </button>
+    </div>
+    <div class="dialog__body stack">
+        <p id="kiosk-help-state" class="kiosk__lede"></p>
+        <div id="kiosk-help-type"></div>
+    </div>
+    <div class="dialog__foot">
+        <button type="button" class="btn btn--lg" data-dialog-close data-i18n>Close</button>
+    </div>
+</dialog>
+
+<dialog id="kiosk-confirm" class="dialog kiosk-dialog" aria-labelledby="kiosk-confirm-title">
+    <div class="dialog__head"><h2 id="kiosk-confirm-title">Please confirm</h2></div>
+    <div class="dialog__body"><p id="kiosk-confirm-text" class="kiosk__lede"></p></div>
+    <div class="dialog__foot">
+        <button id="kiosk-confirm-no" type="button" class="btn btn--secondary btn--lg" data-i18n>Cancel</button>
+        <button id="kiosk-confirm-yes" type="button" class="btn btn--lg">Confirm</button>
+    </div>
+</dialog>
+
+<dialog id="kiosk-assign" class="dialog kiosk-dialog kiosk-dialog--keys" aria-labelledby="kiosk-assign-title">
+    <div class="dialog__head">
+        <h2 id="kiosk-assign-title">Assign to</h2>
+        <button type="button" class="dialog__close" data-dialog-close aria-label="Cancel" data-i18n-label>
+            <svg class="icon icon--xl" aria-hidden="true"><use href="@(IconsUrl)#x"></use></svg>
+        </button>
+    </div>
+    <div class="dialog__body kiosk__assign">
+        <div id="kiosk-assign-input" class="kiosk__assign-input" role="textbox" aria-readonly="true" aria-label="Name" data-i18n-label></div>
+        <div id="kiosk-assign-people" class="kiosk__assign-people" aria-live="polite"></div>
+        <div id="kiosk-assign-keys" class="kiosk__keys"></div>
+    </div>
+</dialog>
+
+<dialog id="kiosk-other" class="dialog kiosk-dialog kiosk-dialog--small" aria-labelledby="kiosk-other-title">
+    <div class="dialog__head">
+        <h2 id="kiosk-other-title" class="kiosk__other-title"></h2>
+        <button type="button" class="dialog__close" data-dialog-close aria-label="Close" data-i18n-label>
+            <svg class="icon icon--xl" aria-hidden="true"><use href="@(IconsUrl)#x"></use></svg>
+        </button>
+    </div>
+    <div id="kiosk-other-body" class="dialog__body stack stack--tight"></div>
+    <div class="dialog__foot">
+        <span id="kiosk-other-left" class="label-mono"></span>
+        <button type="button" class="btn btn--lg" data-dialog-close data-i18n>Close</button>
+    </div>
+</dialog>
+
+@if (Model.DryRun)
+{
+    <dialog id="kiosk-test" class="dialog kiosk-dialog" aria-labelledby="kiosk-test-title">
+        <div class="dialog__head">
+            <h2 id="kiosk-test-title">Dry run · test</h2>
+            <button type="button" class="dialog__close" data-dialog-close aria-label="Close">
+                <svg class="icon icon--xl" aria-hidden="true"><use href="@(IconsUrl)#x"></use></svg>
+            </button>
+        </div>
+        <div class="dialog__body stack">
+            <span class="label-spec">Logs in like a real AEOS login (same rules, session lock included). Actions are simulated; AEOS is never changed.</span>
+            <span class="label-mono">Log in as</span>
+            <div class="cluster">
+                <button type="button" class="btn btn--sm btn--secondary" data-test-login="here">Locker at this stand</button>
+                <button type="button" class="btn btn--sm btn--secondary" data-test-login="other">Locker at another stand</button>
+                <button type="button" class="btn btn--sm btn--secondary" data-test-login="none">No locker, allowed</button>
+                <button type="button" class="btn btn--sm btn--secondary" data-test-login="noperm">No locker, not allowed</button>
+                <button type="button" class="btn btn--sm btn--secondary" data-test-login="maintainer">Maintainer</button>
+                <button type="button" class="btn btn--sm btn--secondary" data-test-login="others">Has other lockers</button>
+                @if (Model.ScreenType == "courierDeliveryMail")
+                {
+                    <button type="button" class="btn btn--sm btn--secondary" data-test-login="multi">Several parcels</button>
+                }
+                @if (Model.ScreenType == "personalLocker")
+                {
+                    <button type="button" class="btn btn--sm btn--secondary" data-test-login="multi">Several lockers here</button>
+                    <button type="button" class="btn btn--sm btn--secondary" data-test-login="shared">Shared locker access</button>
+                }
+            </div>
+            <div class="cluster">
+                <label class="label-mono" for="kiosk-test-q">Specific person</label>
+                <input id="kiosk-test-q" class="field" type="search" placeholder="Name (2+ letters)" autocomplete="off">
+            </div>
+            <div id="kiosk-test-people" class="cluster"></div>
+            <span class="label-mono">Tools</span>
+            <div class="cluster">
+                <button type="button" class="btn btn--sm btn--secondary" id="kiosk-test-fail">Next action fails: off</button>
+                <button type="button" class="btn btn--sm btn--secondary" id="kiosk-test-fake">Fake other lockers: off</button>
+                <button type="button" class="btn btn--sm btn--ghost" id="kiosk-test-reset">Reset dry-run changes</button>
+            </div>
+            <span id="kiosk-test-result" class="label-spec" role="status"></span>
+        </div>
+    </dialog>
+}
+
+<script>
+    window.__INFOPOINT_ICONS__ = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(IconsUrl));
+    window.__INFOPOINT_ID__ = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ControllerId));
+    window.__INFOPOINT__ = @Html.Raw(Model.InitialStateJson);
+</script>
+<script src="/infopoint/i18n.js?v=@V("infopoint/i18n.js")"></script>
+<script src="/infopoint/infopoint.js?v=@V("infopoint/infopoint.js")"></script>
+@if (!string.IsNullOrEmpty(Model.ScreenType))
+{
+    @await Html.PartialAsync("_" + Model.ScreenType)
+}
+</body>
+</html>

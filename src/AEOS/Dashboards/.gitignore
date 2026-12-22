@@ -1,0 +1,6 @@
+# Local-only files for run-local.sh (real credentials, logs)
+.env.local
+logs/
+debug-data/
+# Local config overrides (real host names); loaded only if present
+appsettings.local.json

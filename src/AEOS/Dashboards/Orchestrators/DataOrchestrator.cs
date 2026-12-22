@@ -517,6 +517,30 @@ namespace Innovatrics.SmartFace.Integrations.AeosDashboards
             return Task.FromResult<AeosMember?>(employee);
         }
 
+        public LockerCacheSnapshot GetLockerCache()
+        {
+            return new LockerCacheSnapshot
+            {
+                Lockers = _AeosAllLockers,
+                Groups = _AeosAllLockerGroups,
+                Employees = _AeosAllEmployees,
+                BiometricIdentifiers = _AeosAllIdentifiers,
+                IsLoaded = initialAeosDataLoaded
+            };
+        }
+
+        public bool ApplyLockerAssignment(long lockerId, long carrierId)
+        {
+            var locker = _AeosAllLockers.FirstOrDefault(l => l.Id == lockerId);
+            if (locker == null)
+            {
+                return false;
+            }
+
+            locker.AssignedTo = carrierId;
+            return true;
+        }
+
         public Task<GroupAssignmentEmailSummary?> GetGroupAssignmentEmailSummary(long groupId)
         {
             logger.Information($"Getting email summary for group ID: {groupId}");

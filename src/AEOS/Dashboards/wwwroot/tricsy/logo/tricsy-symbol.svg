@@ -1,0 +1,9 @@
+<svg role="img" aria-label="Tricsy" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 163.87 163.87">
+  <title>Tricsy</title>
+  <circle cx="81.94" cy="81.94" r="67.88" style="fill: none; stroke: currentColor; stroke-miterlimit: 10; stroke-width: 5.67px;"/>
+  <g>
+    <path d="M44.9,88.69c-1.81,0-3.63-.66-5.05-2-2.98-2.79-3.13-7.47-.34-10.45,10.86-11.59,25.59-18.11,41.47-18.37,15.88-.29,30.81,5.79,42.04,17.02l1.18,1.18c2.89,2.89,2.88,7.57,0,10.45-2.89,2.89-7.57,2.88-10.45,0l-1.18-1.18c-8.37-8.37-19.48-12.83-31.35-12.69-11.84.19-22.82,5.06-30.92,13.7-1.45,1.55-3.42,2.34-5.4,2.34Z" style="fill: currentColor;"/>
+    <path d="M81.93,132.96c-4.08,0-7.39-3.31-7.39-7.39v-36.77c0-4.08,3.31-7.39,7.39-7.39s7.39,3.31,7.39,7.39v36.77c0,4.08-3.31,7.39-7.39,7.39Z" style="fill: currentColor;"/>
+    <circle cx="81.94" cy="39.88" r="8.96" style="fill: currentColor;"/>
+  </g>
+</svg>

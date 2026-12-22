@@ -1,0 +1,184 @@
+@using Innovatrics.SmartFace.Integrations.AeosDashboards
+@using Innovatrics.SmartFace.Integrations.AeosDashboards.Infopoint
+@model OverviewModel
+@{
+    Layout = null;
+    string Fmt(DateTime? d) => d.HasValue && d.Value != DateTime.MinValue ? d.Value.ToString("yyyy-MM-dd HH:mm") : "–";
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Infopoint controllers</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/tricsy/fonts/fonts.css">
+    <link rel="stylesheet" href="/tricsy/css/tricsy.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<main id="main" class="container container--wide">
+    <section class="section section--tight stack">
+        <div class="cluster cluster--between">
+            <div class="stack stack--tight">
+                <span class="label-mono">Read-only overview</span>
+                <h1>Infopoint controllers</h1>
+                <p class="label-spec">
+                    Configured in appsettings.json (AeosDashboards:LockerExperiences). This page only shows the configuration; it changes nothing.
+                    AEOS time @Model.AeosNowLocal.ToString("yyyy-MM-dd HH:mm") (@Model.AeosTimeZone).
+                </p>
+            </div>
+            <div class="cluster">
+                <a class="btn btn--secondary" href="/controllers/preview">Screen previews</a>
+                <a class="btn btn--ghost" href="/lockerManagement">Locker management</a>
+            </div>
+        </div>
+
+        <div class="cluster">
+            @if (!Model.CacheLoaded) { <span class="badge badge--warning">AEOS data not loaded yet</span> }
+            else { <span class="badge">AEOS data loaded</span> }
+            @if (Model.WatcherFailures > 0) { <span class="badge badge--negative">Event polling failing (@Model.WatcherFailures)</span> }
+            else if (Model.WatcherLastPollUtc.HasValue) { <span class="badge">Event watcher live</span> }
+            else { <span class="badge badge--warning">Event watcher not started</span> }
+            <span class="tag">Last event id @(Model.WatcherLastEventId?.ToString() ?? "–")</span>
+            <span class="tag">Assigned-since look-back: @(Model.LookbackCompleted ? "from " + Fmt(Model.LookbackStartLocal) : "running…")</span>
+            @if (Model.DryRun) { <span class="badge badge--warning">DRY RUN · no AEOS writes · @Model.DryRunChanges simulated change(s)</span> }
+        </div>
+    </section>
+
+    @foreach (var oc in Model.Controllers)
+    {
+        var c = oc.Controller;
+        var url = $"{Model.BaseUrl}/controller/{c.ControllerId}";
+        var free = oc.Lockers.Count(l => l.Locker.IsFree);
+        <section class="section section--tight stack" id="c-@c.ControllerId">
+            <div class="cluster cluster--between">
+                <div class="stack stack--tight">
+                    <span class="label-mono">Controller</span>
+                    <h2>@c.DisplayName</h2>
+                    <div class="cluster">
+                        @if (c.IsValid) { <span class="badge">Valid</span> } else { <span class="badge badge--negative">Not valid: skipped</span> }
+                        <span class="tag">@(c.ScreenType ?? "no screen")</span>
+                        <span class="tag">AEpu @c.Options.AepuHostName</span>
+                        @if (!string.IsNullOrWhiteSpace(c.Options.InfopointName)) { <span class="tag">IPN @c.Options.InfopointName</span> }
+                        <span class="tag">Groups: @string.Join(", ", c.Options.LockerGroups)</span>
+                        <span class="tag">@oc.Subscribers screen(s) connected</span>
+                    </div>
+                </div>
+                <div class="cluster">
+                    <div class="metric"><span class="metric__label">Lockers</span><span class="metric__value">@oc.Lockers.Count</span></div>
+                    <div class="metric"><span class="metric__label">Free</span><span class="metric__value">@free</span></div>
+                </div>
+            </div>
+
+            @foreach (var e in c.Errors)
+            {
+                <div class="alert alert--negative"><span class="alert__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="/tricsy/icons/tricsy-icons.svg#circle-alert"></use></svg></span><div>@e</div></div>
+            }
+            @foreach (var w in c.Warnings)
+            {
+                <div class="alert alert--warning"><span class="alert__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="/tricsy/icons/tricsy-icons.svg#triangle-alert"></use></svg></span><div>@w</div></div>
+            }
+
+            <div class="card stack stack--tight">
+                <span class="label-mono">Customer screen</span>
+                <div class="cluster">
+                    <a class="btn" href="@url" target="_blank" rel="noopener">Open screen
+                        <svg class="icon" aria-hidden="true"><use href="/tricsy/icons/tricsy-icons.svg#external-link"></use></svg></a>
+                    <code class="u-mono">@url</code>
+                </div>
+                <span class="label-spec">
+                    Last login: @(oc.LastLogin == null ? "none since start" : $"{Fmt(oc.LastLogin.LocalTime)} · {oc.LastLogin.FullName ?? ("carrier " + oc.LastLogin.CarrierId)} · via {oc.LastLogin.LoginMethod}" + (oc.LastLogin.Roles.Count > 0 ? " · " + string.Join(",", oc.LastLogin.Roles) : ""))
+                </span>
+                @if (Model.DryRun && c.IsValid)
+                {
+                    <div class="cluster">
+                        <span class="label-mono">Dry run: test login</span>
+                        <button class="btn btn--sm btn--secondary" data-test="@c.ControllerId" data-persona="here">Has a locker here</button>
+                        <button class="btn btn--sm btn--secondary" data-test="@c.ControllerId" data-persona="other">Locker at another stand</button>
+                        <button class="btn btn--sm btn--secondary" data-test="@c.ControllerId" data-persona="none">No locker, allowed</button>
+                        <button class="btn btn--sm btn--secondary" data-test="@c.ControllerId" data-persona="noperm">No locker, not allowed</button>
+                        <button class="btn btn--sm btn--secondary" data-test="@c.ControllerId" data-persona="maintainer">Maintainer</button>
+                    </div>
+                }
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr><th>Locker</th><th>Group</th><th>Size</th><th>Assigned to</th><th>Assigned since</th><th class="td-num">Assigned for</th><th>Last used</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var ol in oc.Lockers)
+                    {
+                        var l = ol.Locker;
+                        <tr>
+                            <td class="u-mono">@l.Name</td>
+                            <td>@l.Group</td>
+                            <td>@l.Size</td>
+                            <td>@(l.IsFree ? "free" : ol.AssignedToName ?? $"carrier {l.AssignedTo}")</td>
+                            <td class="u-tabular">@(l.IsFree ? "" : l.SinceLocal.HasValue ? Fmt(l.SinceLocal) : Model.LookbackCompleted ? "before " + Fmt(Model.LookbackStartLocal) : "…")</td>
+                            <td class="td-num">@(l.AssignedFor.HasValue ? AeosTime.FormatDuration(l.AssignedFor.Value) : "")</td>
+                            <td class="u-tabular">@Fmt(ol.LastUsed)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    <section class="section section--tight stack">
+        <span class="label-mono">Locker groups</span>
+        <h2>Custom screen per group</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Group (LockerManagement)</th><th>In AEOS</th><th class="td-num">Lockers</th><th>Custom screen</th><th>Controllers</th></tr></thead>
+                <tbody>
+                @foreach (var g in Model.Groups)
+                {
+                    <tr>
+                        <td>@g.Name</td>
+                        <td>@(g.AeosGroup != null ? $"yes (id {g.AeosGroup.Id})" : "not found")</td>
+                        <td class="td-num">@(g.AeosGroup?.LockerIds.Count.ToString() ?? "")</td>
+                        <td>
+                            @if (g.CustomScreen == null) { <span class="u-muted">none</span> }
+                            else if (!g.CustomScreenKnown) { <span class="badge badge--negative">unknown: @g.CustomScreen</span> }
+                            else { <span class="tag">@g.CustomScreen</span> }
+                        </td>
+                        <td>@string.Join(", ", g.ControllerIds)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="section section--tight stack">
+        <span class="label-mono">Discovery</span>
+        <h2>Locker AEpu hosts</h2>
+        <p class="label-spec">Values for aepuHostName. From the cached lockers (LockerInfo.HostName).</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>AEpu host</th><th class="td-num">Lockers</th></tr></thead>
+                <tbody>
+                @foreach (var h in Model.LockerHosts)
+                {
+                    <tr><td class="u-mono">@h.Host</td><td class="td-num">@h.Count</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script>
+document.querySelectorAll('[data-test]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    fetch('/controller/' + encodeURIComponent(b.dataset.test) + '/test/login?persona=' + encodeURIComponent(b.dataset.persona), { method: 'POST' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { b.title = j.ignored ? 'Ignored: a session is active' : (j.error || 'Logged in: ' + j.name); });
+  });
+});
+</script>
+</body>
+</html>

@@ -756,5 +756,81 @@ namespace Innovatrics.SmartFace.Integrations.AeosDashboards
         this.logger.Information($"Retrieved {allEvents.Count} locker access events from {fromDateTime:yyyy-MM-ddTHH:mm:ssZ}");
         return allEvents;
     }
+
+    // ---------------------------------------------------------------------------------
+    // Read-only AEOS lookups (find* calls only) for the infopoint screens: events and
+    // a carrier's profile (template access).
+    // ---------------------------------------------------------------------------------
+
+    public async Task<IList<EventInfo>> GetEvents(
+        DateTime fromDateTime,
+        DateTime? untilDateTime = null,
+        long[]? eventTypeIds = null,
+        long? greaterThanId = null,
+        string? hostNameLike = null,
+        int maxRecords = 500)
+    {
+        var result = new List<EventInfo>();
+        int pageNumber = 0;
+
+        while (result.Count < maxRecords)
+        {
+            pageNumber += 1;
+            int pageSize = Math.Min(AeosServerPageSize, maxRecords - result.Count);
+
+            var search = new EventSearch { FromDateTime = fromDateTime };
+            if (untilDateTime.HasValue)
+            {
+                search.UntilDateTime = untilDateTime.Value;
+                search.UntilDateTimeSpecified = true;
+            }
+            if (eventTypeIds != null && eventTypeIds.Length > 0)
+            {
+                search.EventType = eventTypeIds;
+            }
+            if (greaterThanId.HasValue)
+            {
+                search.GreaterThanId = greaterThanId.Value;
+                search.GreaterThanIdSpecified = true;
+            }
+            if (!string.IsNullOrWhiteSpace(hostNameLike))
+            {
+                search.HostNameLike = hostNameLike;
+            }
+
+            var searchInfo = new EventSearchInfo
+            {
+                EventSearch = search,
+                SearchRange = new SearchRange
+                {
+                    startRecordNo = (pageNumber - 1) * AeosServerPageSize,
+                    nrOfRecords = pageSize,
+                    nrOfRecordsSpecified = true
+                }
+            };
+
+            var response = await client.findEventAsync(searchInfo);
+            var page = response?.EventList?.Event?.Where(e => e != null).ToList();
+            if (page == null || page.Count == 0)
+            {
+                break;
+            }
+
+            result.AddRange(page);
+            if (page.Count < pageSize)
+            {
+                break;
+            }
+        }
+
+        this.logger.Debug($"Retrieved {result.Count} events from {fromDateTime:O} (types: {(eventTypeIds == null ? "all" : string.Join(",", eventTypeIds))})");
+        return result;
+    }
+
+    public async Task<ProfileInfo?> GetCarrierProfile(long carrierId)
+    {
+        var response = await client.findCarrierProfileAsync(carrierId);
+        return response?.ProfileResult;
+    }
 }
 }
