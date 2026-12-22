@@ -7,6 +7,64 @@ To run the application locally, follow these steps
  - navigate to /src/Dashboards
  - run `dotnet run`
 
+### Run locally against a real AEOS
+`run-local.sh` starts Dashboards on your machine against a real AEOS server without putting the address or
+credentials into `appsettings.json`. Keep `appsettings.json` with placeholders only.
+
+1. Create `src/AEOS/Dashboards/.env.local` (it is gitignored, never commit it):
+   ```bash
+   AEOS_USER='<aeos-ws-user>'
+   AEOS_PASS='<aeos-ws-password>'
+   # optional, used when the script is called without a host/IP:
+   AEOS_WSDL='https://<aeos-host>:8443/aeosws?wsdl'
+   ```
+   then `chmod 600 .env.local`.
+2. Run it with the AEOS host or IP:
+   ```bash
+   cd src/AEOS/Dashboards
+   ./run-local.sh <aeos-host-or-ip>          # https://<aeos-host-or-ip>:8443/aeosws?wsdl
+   ./run-local.sh <aeos-host-or-ip> <port>   # custom AEOS web service port
+   ./run-local.sh                            # uses AEOS_WSDL from .env.local
+   ```
+3. Open `http://localhost/` (Locker Analytics), `http://localhost/lockerManagement` or `http://localhost/swagger`.
+   Port 80 is hard-coded in `Program.cs`.
+
+If AEOS is only reachable through a jump host, open an SSH tunnel first and run against `localhost`:
+```bash
+ssh -N -L 8443:<aeos-ip>:8443 <user>@<jump-host>
+./run-local.sh localhost
+```
+(The AEOS certificate will not match `localhost`; the AEOS client does not validate certificates, so this works.)
+
+**Safety defaults.** The script is read-only towards AEOS unless you say otherwise:
+- `AllowChanges=false`: the assign / release / unlock endpoints return 403, so nothing changes in AEOS.
+- `AnalyticsReporting:Enabled=false`: no locker snapshots are sent to the external analytics host.
+- Logs go to `src/AEOS/Dashboards/logs/` (gitignored).
+
+To allow changes deliberately: `ALLOW_CHANGES=true ./run-local.sh <aeos-host-or-ip>`. The script asks you to type `YES` first.
+
+Local overrides (for example the real AEpu host names of the infopoint controllers) go in
+`src/AEOS/Dashboards/appsettings.local.json`. It is gitignored, loaded after `appsettings.json` when present, and never published.
+
+### Infopoint screens (`LockerExperiences`)
+Touchscreen pages per AEpu controller at `http://<host>/controller/{controllerId}` (1024 x 600). A person logs in at the
+controller (AEOS event 238, face / QR code / palm); the screen then shows their lockers for that controller and its actions.
+`/controllers` lists the configured controllers, `/controllers/preview` shows every screen state with fake data.
+
+- Screen types: `bikeLocks`, `courierDeliveryFood`, `courierDeliveryMail`, `cloakRoom`, `personalLocker`. A controller's type
+  comes from `customScreen` on its locker groups, or from `screenType` on the controller.
+- `Controllers[].aepuHostName` must match the `HostName` AEOS reports for the controller's events.
+- Languages: English (default), Slovak, Spanish (`wwwroot/infopoint/i18n.js`). The screen returns to English after each session.
+- AEOS users with the Maintainer role get a maintenance mode (unlock / release / assign, each confirmed).
+
+Writes to AEOS (unlock, assign, release) pass three checks, in this order:
+1. `LockerExperiences:DryRun=true`: simulated in memory, AEOS is never called. Test logins are available on the screens.
+2. `AeosDashboards:AllowChanges=false`: refused.
+3. `LockerExperiences:RealWriteLockers`: only the locker names listed (`"*"` = all; empty = none) are written.
+
+`appsettings.json` ships with `Enabled=false`, `DryRun=false` and an empty `RealWriteLockers`, so nothing is written.
+The AEOS server and the AEpus need correct time (NTP): logins are matched by event time.
+
  ## Deployment
  To deploy the application, follow these steps
  - open terminal

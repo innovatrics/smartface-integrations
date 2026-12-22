@@ -1,0 +1,53 @@
+@using Innovatrics.SmartFace.Integrations.AeosDashboards.Infopoint
+@model List<IScreenTypeHandler>
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Infopoint screen previews</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/tricsy/fonts/fonts.css">
+    <link rel="stylesheet" href="/tricsy/css/tricsy.css">
+    <style>
+        /* Gallery only (not a customer screen): real 1024x600 frames, scaled to half. */
+        .preview-frame { width: 512px; height: 300px; overflow: hidden; border: var(--border-hairline) solid var(--line-strong); }
+        .preview-frame iframe { width: 1024px; height: 600px; border: 0; transform: scale(0.5); transform-origin: 0 0; pointer-events: none; }
+        .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(512px, 1fr)); gap: var(--space-6); }
+    </style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<main id="main" class="container container--wide">
+    <section class="section section--tight stack">
+        <span class="label-mono">Fake data · no AEOS</span>
+        <h1>Screen previews</h1>
+        <p class="label-spec">Every screen type and state at 1024 × 600 (shown at half size). Click a title to open it full size; "help" opens it with the ? dialog.</p>
+        <div class="cluster"><a class="btn btn--ghost" href="/controllers">← Controllers</a></div>
+    </section>
+    @foreach (var h in Model)
+    {
+        <section class="section section--tight stack">
+            <span class="label-mono">@h.Key</span>
+            <h2>@h.DisplayName</h2>
+            <div class="preview-grid">
+                @foreach (var p in h.Previews)
+                {
+                    var url = $"/controllers/preview/{h.Key}/{p.Key}";
+                    <figure class="stack stack--tight">
+                        <div class="preview-frame"><iframe src="@url" title="@p.Title" loading="lazy"></iframe></div>
+                        <figcaption class="cluster">
+                            <a href="@url" target="_blank" rel="noopener">@p.Title</a>
+                            <a class="label-mono" href="@(url)#help" target="_blank" rel="noopener">help</a>
+                        </figcaption>
+                    </figure>
+                }
+            </div>
+        </section>
+    }
+</main>
+</body>
+</html>

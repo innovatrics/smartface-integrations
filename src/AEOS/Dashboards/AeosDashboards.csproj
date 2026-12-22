@@ -25,6 +25,10 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="8.1.2" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Local-only overrides for run-local.sh: copied for `dotnet run`, never published into an image. -->
+    <Content Update="appsettings.local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\Shared\Shared\Shared.csproj" />
     <ProjectReference Include="..\..\Shared\SmartFaceRestApiClient\SmartFaceRestApiClient.csproj" />
     <ProjectReference Include="..\SmartFaceClients\SmartFaceClients.csproj" />

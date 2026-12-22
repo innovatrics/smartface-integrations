@@ -1,0 +1,21 @@
+@* Screen type: courierDeliveryMail (parcels / items). Shared courier pickup flow (ui.courierScreen in infopoint.js): a
+   recipient's lockers open after a few seconds and are released; Maintainers get Maintenance mode (unlock / release /
+   assign), with the locker sizes shown. *@
+<template id="help-type-content">
+    <h3>Parcels and mail</h3>
+    <p class="label-spec">Look at the camera, show your QR code or scan your palm. If a parcel is waiting for you, your locker opens by itself after a few seconds. Take your parcel and close the door; the locker is then free for the next delivery.</p>
+    <h3>Maintenance mode</h3>
+    <p class="label-spec">Maintainers see a Maintenance mode button: every parcel locker with its size and who it is assigned to. Tap an assigned locker to unlock or release it, or a free one to unlock it or assign it to a person (type the name, pick the person, confirm). After assigning, tap Unlock to put the parcel in.</p>
+    <h3>Need help?</h3>
+    <p class="label-spec">Contact the reception.</p>
+</template>
+<script>
+(function () {
+  var I = window.Infopoint;
+  document.getElementById('kiosk-help-type').append(document.getElementById('help-type-content').content.cloneNode(true));
+  I.register('courierDeliveryMail', I.ui.courierScreen({
+    noun: 'parcel', glyph: 'package', idleTitle: 'Parcels and mail', sizes: true,
+    idleLede: 'Look at the camera, show your QR code or scan your palm to pick up your parcel.'
+  }));
+})();
+</script>

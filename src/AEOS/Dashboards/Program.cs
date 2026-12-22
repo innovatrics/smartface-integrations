@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.Server.IIS;
 using System.Linq;
 using Microsoft.Extensions.Logging;
+using Innovatrics.SmartFace.Integrations.AeosDashboards.Infopoint;
 
 namespace Innovatrics.SmartFace.Integrations.AeosDashboards
 {
@@ -22,6 +23,8 @@ namespace Innovatrics.SmartFace.Integrations.AeosDashboards
     {
         public const string LOG_FILE_NAME = "SmartFace.Integrations.AeosDashboards.log";
         public const string JSON_CONFIG_FILE_NAME = "appsettings.json";
+        /// <summary>Optional, gitignored, never published: local overrides (e.g. real AEpu host names for run-local.sh).</summary>
+        public const string LOCAL_JSON_CONFIG_FILE_NAME = "appsettings.local.json";
 
         private static readonly HttpClient httpClientSoap = new HttpClient();
 
@@ -77,6 +80,22 @@ namespace Innovatrics.SmartFace.Integrations.AeosDashboards
             services.AddSingleton<IDataOrchestrator, DataOrchestrator>();
             services.AddHostedService<MainHostedService>();
             services.AddHostedService<AnalyticsReportingHostedService>();
+
+            // Infopoint customer screens (AeosDashboards:LockerExperiences). Read-only towards AEOS.
+            services.Configure<LockerExperiencesOptions>(configuration.GetSection(LockerExperiencesOptions.SectionName));
+            services.AddSingleton<InfopointRegistry>();
+            services.AddSingleton<LockerAssignmentTracker>();
+            services.AddSingleton<IScreenTypeHandler, BikeLocksScreen>();
+            services.AddSingleton<IScreenTypeHandler, CourierDeliveryMailScreen>();
+            services.AddSingleton<IScreenTypeHandler, CourierDeliveryFoodScreen>();
+            services.AddSingleton<IScreenTypeHandler, CloakRoomScreen>();
+            services.AddSingleton<IScreenTypeHandler, PersonalLockerScreen>();
+            services.AddSingleton<DryRunState>();
+            services.AddSingleton<LockerPermissionService>();
+            services.AddSingleton<InfopointScreenService>();
+            services.AddSingleton<InfopointActionService>();
+            services.AddSingleton<AeosEventWatcher>();
+            services.AddHostedService(sp => sp.GetRequiredService<AeosEventWatcher>());
             
             // Add MVC services with proper configuration
             services.AddControllersWithViews()
@@ -103,6 +122,7 @@ namespace Innovatrics.SmartFace.Integrations.AeosDashboards
             return new ConfigurationBuilder()
                     .SetMainModuleBasePath()
                     .AddJsonFile(JSON_CONFIG_FILE_NAME, optional: false)
+                    .AddJsonFile(LOCAL_JSON_CONFIG_FILE_NAME, optional: true)
                     .AddEnvironmentVariables()
                     .AddEnvironmentVariables($"SF_INT_AeosDashboards_")
                     .AddCommandLine(args)

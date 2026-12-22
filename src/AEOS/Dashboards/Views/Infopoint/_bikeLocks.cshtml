@@ -1,0 +1,155 @@
+@* Screen type: bikeLocks. This stand → Unlock / Release; another stand → where; no locker → picker.
+   The server owns the session, the confirmation (pending) and the result; this file only renders them. *@
+<template id="help-type-content">
+    <h3>Bike locks</h3>
+    <p class="label-spec">Log in by looking at the camera, showing your QR code or scanning your palm.</p>
+    <p class="label-spec">If you have a bike lock at this stand you can unlock or release it here. No lock yet? Pick a free one (green).</p>
+    <p class="label-spec">Only one person can use the screen at a time. Tap Log out when you are done.</p>
+    <h3>Superadmin mode</h3>
+    <p class="label-spec">Maintainers see a Superadmin mode button: a list of all locks at this stand with who has them. Tap a lock to unlock or release it; each needs a confirmation.</p>
+    <h3>Need help?</h3>
+    <p class="label-spec">Contact the reception.</p>
+</template>
+<script>
+(function () {
+  var I = window.Infopoint, h = I.h, ui = I.ui, icon = I.icon;
+  document.getElementById('kiosk-help-type').append(document.getElementById('help-type-content').content.cloneNode(true));
+
+  var RESULT = {
+    unlocked: 'Lock {locker} is unlocked',
+    released: 'Lock {locker} is open and released',
+    taken: 'Lock {locker} is now assigned to you and unlocked'
+  };
+
+  function picker(v) {
+    return h('div', { class: 'kiosk__picker', role: 'group', 'aria-label': 'Bike locks at this stand' },
+      v.picker.map(function (p) {
+        var b = h('button', {
+          class: 'kiosk__lock' + (p.available ? ' kiosk__lock--free' : ''),
+          type: 'button',
+          disabled: !p.available,
+          'aria-label': p.name + (p.available ? ', available' : ', in use')
+        }, icon(p.available ? 'lock-open' : 'ban'), h('span', { text: p.name }));
+        if (p.available) b.addEventListener('click', function () { I.act('take-request', p.name); });
+        return b;
+      }));
+  }
+
+  function superadminButton() {
+    return h('div', { class: 'cluster' }, ui.actionButton('Superadmin mode', 'admin-enter', null, 'secondary', 'shield-check'));
+  }
+
+  function person(v, s, se) {
+
+      // After unlock / release / take (or an error): status + countdown, then automatic log out.
+      if (se.result) {
+        var side = h('div', { class: 'kiosk__side card stack' },
+          ui.eyebrow('Lock'),
+          h('span', { class: 'kiosk__number', text: se.result.locker }));
+        var main = ui.result(se, RESULT);
+        // Release opens the lock first: remind them to take the bike.
+        if (se.result.success && se.result.kind === 'released') main.insertBefore(ui.lede('Take your bike out and close the lock.'), main.lastChild);
+        return [main, side];
+      }
+
+      if (v.situation === 'this-stand') {
+        return [
+          h('div', { class: 'kiosk__main' },
+            ui.eyebrow('Welcome back'),
+            ui.welcome(se),
+            ui.lastAction(se) || ui.lede(v.myLockers.length > 1 ? 'Your bike locks at this stand' : 'Your bike lock at this stand')),
+          h('div', { class: 'kiosk__side card stack' },
+            v.myLockers.map(function (l) {
+              return h('div', { class: 'stack stack--tight' },
+                ui.lockerLine(l),
+                h('div', { class: 'kiosk__actions' },
+                  ui.actionButton('Unlock', 'unlock', l.name, null, 'lock-open'),
+                  ui.actionButton('Release', 'release-request', l.name, 'secondary')));
+            }))
+        ];
+      }
+
+      if (v.situation === 'other-stand') {
+        var o = v.elsewhere[0];
+        return [
+          h('div', { class: 'kiosk__main' },
+            ui.eyebrow('Welcome'),
+            ui.welcome(se),
+            ui.lede('Your bike lock is at another stand.')),
+          h('div', { class: 'kiosk__side card stack' },
+            ui.eyebrow('Your lock'),
+            h('span', { class: 'kiosk__number', text: o.name }),
+            h('span', { class: 'kiosk__lede', text: o.stand ? 'at ' + o.stand : 'at another bike stand' }),
+            h('span', { class: 'label-spec', text: 'Unlock and release it at that stand.' }))
+        ];
+      }
+
+      // No bike lock yet: first the (read-only) permission check, then the picker if allowed.
+      if (v.situation === 'checking' || v.situation === 'no-permission' || v.situation === 'check-failed') {
+        var text = {
+          'checking': ui.lede('You do not have a bike lock yet. Checking whether you can get one\u2026'),
+          'no-permission': ui.alert('warning', 'triangle-alert', 'You do not have permission for a bike lock. Please contact the reception.'),
+          'check-failed': ui.alert('warning', 'triangle-alert', 'We could not check your permissions right now. Please try again later or contact the reception.')
+        }[v.situation];
+        return [
+          h('div', { class: 'kiosk__main' }, ui.eyebrow('Welcome'), ui.welcome(se), text),
+          h('div', { class: 'kiosk__side card stack' },
+            ui.metric('Free locks', v.free, 'of ' + v.total))
+        ];
+      }
+
+      // picker: no bike lock yet, allowed to take one
+      var anyFree = v.picker.some(function (p) { return p.available; });
+      var wrap = h('div', { class: 'stack' },
+        h('div', { class: 'stack stack--tight' },
+          ui.eyebrow('Welcome'),
+          ui.welcome(se),
+          anyFree
+            ? ui.lede('You do not have a bike lock yet. Choose a free one; it will be assigned to you and unlocked.')
+            : ui.alert('warning', 'triangle-alert', 'All bike locks at this stand are taken.')),
+        picker(v),
+        h('div', { class: 'cluster' },
+          h('span', { class: 'label-mono', text: v.free + ' of ' + v.total + ' free' })));
+      return [wrap];
+    }
+
+  I.register('bikeLocks', {
+    idle: function (v) {
+      return [
+        h('div', { class: 'kiosk__main' },
+          ui.glyph('bike'),
+          ui.hero('Bike locks'),
+          ui.lede('Look at the camera, show your QR code or scan your palm to start.')),
+        h('div', { class: 'kiosk__side card stack' },
+          ui.metric('Free locks', v.free, 'of ' + v.total))
+      ];
+    },
+
+    session: function (v, s) {
+      var se = s.session;
+      if (v.situation === 'admin') return ui.admin(v, se, { mode: 'Superadmin mode', noun: 'lock' });
+      var nodes = person(v, s, se);
+      // Maintainer = superadmin: offer the mode (not on a result screen).
+      if (v.superadmin && !se.result && nodes.length) nodes[0].appendChild(superadminButton());
+      return nodes;
+    },
+    // The picker uses the whole width: one row of locks.
+    layout: function (s) {
+      return s.mode === 'session' && s.session && !s.session.result && s.view && s.view.situation === 'picker' ? 'wide' : null;
+    },
+
+    help: function (s) {
+      if (s.mode !== 'session') return 'Nobody is logged in.';
+      var v = s.view || {}, se = s.session;
+      if (v.situation === 'admin') return 'Superadmin mode: tap a lock, then Unlock or Release. Each action asks for confirmation. Exit superadmin to go back.';
+      if (se.result) return se.result.success ? 'Done. You will be logged out in a few seconds.' : (se.result.message || 'Something went wrong.');
+      if (v.situation === 'this-stand') return 'Tap Unlock to open your lock, or Release to give it back.';
+      if (v.situation === 'other-stand') return 'Your lock is at ' + ((v.elsewhere[0] || {}).stand || 'another stand') + '.';
+      if (v.situation === 'checking') return 'Checking your bike lock permission.';
+      if (v.situation === 'no-permission') return 'You have no bike lock permission. The reception can add it.';
+      if (v.situation === 'check-failed') return 'The permission check failed. Try again later.';
+      return v.free + ' of ' + v.total + ' bike locks here are free. Tap a green one to take it.';
+    }
+  });
+})();
+</script>

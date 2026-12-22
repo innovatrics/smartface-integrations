@@ -1,0 +1,137 @@
+@* Screen type: personalLocker (All Personal + shared groups such as Sales Team Lockers), 2026-12-22. One screen per
+   floor side. One locker here → Unlock; several → a list to pick which one to unlock; then the countdown logs the person
+   out. Shared lockers show when the person's AEOS template covers them. Their lockers on other floors are listed.
+   Maintainers: Maintenance mode (Unlock / Release, confirmed; shared lockers: Unlock only).
+   The server owns the session, the confirmation (pending) and the result; this file only renders them. *@
+<template id="help-type-content">
+    <h3>Personal lockers</h3>
+    <p class="label-spec">Log in by looking at the camera, showing your QR code or scanning your palm.</p>
+    <p class="label-spec">If you have a locker on this side of the floor, tap Unlock. If you have more than one here, choose which one to unlock.</p>
+    <p class="label-spec">Shared lockers (for example your team's) show up here too when you have access to them.</p>
+    <p class="label-spec">Lockers you have on other floors are listed, so you know where to go.</p>
+    <p class="label-spec">No personal locker here yet? If you may have one and some are free, tap Claim a locker and choose one: it is assigned to you and unlocked.</p>
+    <h3>Maintenance mode</h3>
+    <p class="label-spec">Maintainers see a Maintenance mode button: every locker here with who has it. Tap a locker to unlock or release it; each needs a confirmation. Shared lockers can only be unlocked.</p>
+    <h3>Need help?</h3>
+    <p class="label-spec">Contact the reception.</p>
+</template>
+<script>
+(function () {
+  var I = window.Infopoint, h = I.h, ui = I.ui, t = I.t;
+  document.getElementById('kiosk-help-type').append(document.getElementById('help-type-content').content.cloneNode(true));
+
+  var RESULT = { unlocked: 'Locker {locker} is unlocked', claimed: 'Locker {locker} is now yours and unlocked' };
+
+  function claimButton(primary) {
+    return h('div', { class: 'cluster' }, ui.actionButton('Claim a locker', 'claim-request', null, primary ? null : 'secondary', 'key'));
+  }
+
+  function meta(l) {
+    if (l.shared) return 'Shared \u00b7 ' + (l.group || 'team locker');
+    return l.since ? 'since ' + l.since + (l.duration ? ' \u00b7 ' + l.duration : '') : '';
+  }
+
+  // "Your other lockers": personal lockers on other floors (where to go).
+  function elsewhere(v) {
+    if (!v.elsewhere || !v.elsewhere.length) return null;
+    return h('div', { class: 'stack stack--tight' },
+      ui.eyebrow(v.elsewhere.length > 1 ? 'Your lockers on other floors' : 'Your locker on another floor'),
+      v.elsewhere.map(function (e) {
+        return h('span', { class: 'label-spec', text: e.name + (e.place ? ' \u00b7 ' + e.place : '') });
+      }));
+  }
+
+  function person(v, se) {
+    if (se.result) {
+      return [ui.result(se, RESULT), h('div', { class: 'kiosk__side card stack' },
+        ui.eyebrow('Locker'), h('span', { class: 'kiosk__number', text: se.result.locker }))];
+    }
+    if (v.situation === 'claim-pick') return [ui.claimPick(v, se)];
+    if (v.situation === 'mine' && v.lockers.length === 1) {
+      var l = v.lockers[0];
+      return [
+        h('div', { class: 'kiosk__main' },
+          ui.eyebrow('Welcome back'),
+          ui.welcome(se),
+          ui.lede(l.shared ? 'A shared locker you can use on this side of the floor' : 'Your locker on this side of the floor'),
+          elsewhere(v),
+          v.canClaim ? claimButton(false) : null),
+        h('div', { class: 'kiosk__side card stack' },
+          h('span', { class: 'kiosk__number', text: l.name }),
+          h('span', { class: 'label-mono', text: meta(l) }),
+          h('div', { class: 'kiosk__actions' }, ui.actionButton('Unlock', 'unlock', l.name, null, 'lock-open')))
+      ];
+    }
+    if (v.situation === 'mine') {
+      var rows = v.lockers.length;
+      return [h('div', { class: 'kiosk__main kiosk__picklist' },
+        h('div', { class: 'stack stack--tight' },
+          h('h2', { class: 'kiosk__picklist-title', text: (se.firstName ? 'Hi ' + se.firstName + ', you' : 'You') + ' have ' + rows + ' lockers here' }),
+          // Sentence parts are translated one by one (the screen language may not be English).
+          ui.lede([t('Choose which one to unlock.'), rows > 3 ? t('Tap ▼ for more.') : null,
+            v.elsewhere && v.elsewhere.length ? t('Elsewhere: ' + v.elsewhere.map(function (e) { return e.name + (e.place ? ' (' + e.place + ')' : ''); }).join(', ') + '.') : null]
+            .filter(Boolean).join(' ')),
+          v.canClaim ? claimButton(false) : null),
+        h('div', { class: 'kiosk__picklist-rows', role: 'list' }, v.lockers.map(function (l) {
+          return h('div', { class: 'kiosk__picklist-row', role: 'listitem' },
+            h('span', { class: 'kiosk__picklist-name', text: l.name }),
+            h('span', { class: 'kiosk__picklist-meta' },
+              h('span', { class: 'label-mono', text: l.shared ? 'Shared' : 'Personal' }),
+              h('span', { class: 'label-spec', text: meta(l) })),
+            ui.actionButton('Unlock', 'unlock', l.name, null, 'lock-open'));
+        })))];
+    }
+    // No locker here: checking → Claim a locker (allowed, free ones) / all taken / maximum reached / not allowed.
+    var here = v.elsewhere && v.elsewhere.length ? 'You do not have a locker on this side of the floor' : 'You do not have a locker here';
+    var text = {
+      'checking': ui.lede('Checking your lockers\u2026'),
+      'claim': ui.lede(here + ' yet. ' + v.free + (v.free === 1 ? ' locker is' : ' lockers are') + ' free.'),
+      'full': ui.alert('warning', 'triangle-alert', here + ', and all lockers here are taken.'),
+      'limit': ui.alert('neutral', 'info', here + '. You already have the maximum number of personal lockers.'),
+      'check-failed': ui.alert('warning', 'triangle-alert', 'We could not check your permissions right now. Please try again later or contact the reception.')
+    }[v.situation] || ui.alert('neutral', 'info', here + '. Please contact the reception if you need one.');
+    return [
+      h('div', { class: 'kiosk__main' }, ui.eyebrow('Welcome'), ui.welcome(se), text, elsewhere(v), v.situation === 'claim' ? claimButton(true) : null),
+      h('div', { class: 'kiosk__side card stack' }, ui.metric('Free lockers', v.free, 'of ' + v.total))
+    ];
+  }
+
+  I.register('personalLocker', {
+    idle: function (v) {
+      return [
+        h('div', { class: 'kiosk__main' },
+          ui.glyph('lock'),
+          ui.hero('Personal lockers'),
+          ui.lede('Look at the camera, show your QR code or scan your palm to open your locker.')),
+        h('div', { class: 'kiosk__side card stack' },
+          ui.metric('Free lockers', v.free, 'of ' + v.total))
+      ];
+    },
+    // Several lockers: the list uses the whole width.
+    layout: function (s) {
+      var v = s.view;
+      if (!(s.mode === 'session' && s.session && !s.session.result && v)) return null;
+      return v.situation === 'claim-pick' || (v.situation === 'mine' && v.lockers.length > 1) ? 'wide' : null;
+    },
+    session: function (v, s) {
+      var se = s.session;
+      if (v.situation === 'admin') return ui.admin(v, se, { mode: 'Maintenance mode', noun: 'locker', dense: true });
+      var nodes = person(v, se);
+      if (v.superadmin && !se.result && nodes.length) {
+        nodes[0].appendChild(h('div', { class: 'cluster' }, ui.actionButton('Maintenance mode', 'admin-enter', null, 'secondary', 'shield-check')));
+      }
+      return nodes;
+    },
+    help: function (s) {
+      if (s.mode !== 'session') return 'Nobody is logged in.';
+      var v = s.view || {}, se = s.session;
+      if (v.situation === 'admin') return 'Maintenance mode: tap a locker, then Unlock or Release. Each action asks for confirmation. Shared lockers can only be unlocked.';
+      if (se.result) return se.result.success ? 'Done. You will be logged out in a few seconds.' : (se.result.message || 'Something went wrong.');
+      if (v.situation === 'claim-pick') return 'Tap a free locker, then confirm. It is assigned to you and unlocked right away.';
+      if (v.situation === 'claim') return 'Tap Claim a locker, then choose one of the free lockers. It is assigned to you and unlocked.';
+      if (v.situation === 'mine') return v.lockers.length > 1 ? 'Tap Unlock next to the locker you want to open.' : 'Tap Unlock to open your locker.';
+      return 'You do not have a locker on this side of the floor.';
+    }
+  });
+})();
+</script>

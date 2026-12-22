@@ -1,0 +1,387 @@
+/* ============================================================
+   INFOPOINT KIOSK — site layer on top of TricsyKit (tricsy.css).
+   Every customer screen is a fixed 1024 x 600 frame, dark mode.
+   Values are TricsyKit tokens; the only raw values are the kiosk
+   frame size below (a hardware constraint, defined once).
+   ============================================================ */
+
+:root {
+  --kiosk-width: 1024px;
+  --kiosk-height: 600px;
+  /* Headings in the kit are fluid on viewport width; the kiosk is a
+     fixed frame, so pin them to the kit's sizes at 1024 px. */
+  --kiosk-hero: var(--size-h1);
+  --kiosk-number: var(--size-display);
+}
+
+html, body.kiosk-body {
+  margin: 0;
+  width: var(--kiosk-width);
+  height: var(--kiosk-height);
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.kiosk {
+  width: var(--kiosk-width);
+  height: var(--kiosk-height);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--paper);
+}
+
+/* ---------- header ---------- */
+.kiosk__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: var(--border-hairline) solid var(--line);
+  background: var(--surface);
+}
+.kiosk__title { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.kiosk__title h1 {
+  margin: 0;
+  font-size: var(--size-h4);
+  letter-spacing: var(--tracking-h4);
+  line-height: var(--leading-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kiosk__meta { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); }
+.kiosk__clock {
+  font-family: var(--font-mono);
+  font-size: var(--size-h4);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+.kiosk__help { padding: var(--space-3); }
+
+/* ---------- content ---------- */
+.kiosk__content {
+  min-height: 0;
+  padding: var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-6);
+  align-items: stretch;
+}
+.kiosk__content--single { grid-template-columns: minmax(0, 1fr); }
+
+.kiosk__main, .kiosk__side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  justify-content: center;
+}
+.kiosk__side { justify-content: flex-start; }
+
+.kiosk__hero {
+  margin: 0;
+  font-size: var(--kiosk-hero);
+  letter-spacing: var(--tracking-h1);
+  line-height: var(--leading-heading);
+  font-weight: 600;
+}
+.kiosk__lede {
+  margin: 0;
+  font-size: var(--size-h4);
+  line-height: var(--leading-body);
+  color: var(--ink-secondary);
+}
+.kiosk__glyph { color: var(--ink-muted); }
+.kiosk__glyph .icon { width: var(--space-8); height: var(--space-8); stroke-width: 1; }
+
+/* The locker number: the one thing a person must read from a distance. */
+.kiosk__number {
+  font-family: var(--font-display);
+  font-size: var(--kiosk-number);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiosk__lockers { display: flex; flex-direction: column; gap: var(--space-3); }
+.kiosk__locker {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.kiosk__metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-4); }
+
+.kiosk__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.kiosk__actions .btn { min-height: var(--space-8); padding-left: var(--space-6); padding-right: var(--space-6); font-size: var(--size-h4); }
+
+/* ---------- footer ---------- */
+.kiosk__foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-6);
+  border-top: var(--border-hairline) solid var(--line);
+  background: var(--surface);
+  min-height: var(--space-8);
+}
+.kiosk__status { display: flex; align-items: center; gap: var(--space-3); }
+
+/* Session countdown: a hairline rail that empties. Colour is a signal (accent), not decoration. */
+.kiosk__timer { height: var(--border-rail); background: var(--line); position: relative; overflow: hidden; }
+.kiosk__timer[hidden] { display: none; }
+.kiosk__timer-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+}
+
+/* Preview mode marker (never on a real screen). */
+.kiosk__preview { color: var(--warning-ink); }
+
+/* Every modal stays inside the screen: never wider/taller than the frame or the real viewport (whichever is smaller),
+   centred, head + foot fixed, only the body scrolls. */
+.kiosk-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(calc(var(--kiosk-width) - var(--space-9) * 2), calc(100vw - var(--space-6) * 2));
+  max-width: calc(100vw - var(--space-6) * 2);
+  max-height: min(calc(var(--kiosk-height) - var(--space-6) * 2), calc(100vh - var(--space-6) * 2));
+  /* Centre on the 1024 x 600 frame (top-left of the window), not on the whole browser window. */
+  position: fixed;
+  inset: auto;
+  left: calc(min(var(--kiosk-width), 100vw) / 2);
+  top: calc(min(var(--kiosk-height), 100vh) / 2);
+  transform: translate(-50%, -50%);
+  margin: 0;
+  overflow: hidden;
+}
+.kiosk-dialog .dialog__head,
+.kiosk-dialog .dialog__foot { flex: none; }
+.kiosk-dialog .dialog__body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.kiosk-dialog .dialog__head { padding: var(--space-4) var(--space-6); }
+.kiosk-dialog .dialog__foot { padding: var(--space-4) var(--space-6); }
+/* Dense test panel. */
+#kiosk-test .dialog__body { padding: var(--space-4) var(--space-6); gap: var(--space-3); }
+#kiosk-test-people:empty { display: none; }
+.kiosk-dialog p { margin: 0 0 var(--space-3); }
+.kiosk-dialog h2 { margin: 0; font-size: var(--size-h4); letter-spacing: var(--tracking-h4); }
+.kiosk-dialog h3 { margin: var(--space-3) 0 var(--space-2); font-size: var(--size-body); }
+
+/* ---------- side column density (must fit 600 px with header + footer) ---------- */
+.kiosk__main > .badge, .kiosk__main > .tag { align-self: flex-start; }
+.kiosk__side.card { padding: var(--space-5); gap: var(--space-4); overflow: hidden; }
+.kiosk__side .metric__value { font-size: var(--size-h2); }
+.kiosk__locker { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.kiosk__actions .btn { min-height: 0; padding: var(--space-3) var(--space-5); font-size: var(--size-body); }
+/* Kit components set display, which beats the hidden attribute: hidden must always win in the kiosk. */
+.kiosk [hidden] { display: none !important; }
+
+/* ---------- countdown with seconds ---------- */
+.kiosk__countdown { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-width: 0; }
+
+/* ---------- dry run ---------- */
+.kiosk__test { color: var(--ink-muted); }
+.kiosk-dialog .field { width: auto; flex: 1; }
+
+/* ---------- result (after unlock / release / take) ---------- */
+.kiosk__result { display: flex; flex-direction: column; gap: var(--space-4); }
+.kiosk__result-status { font-size: var(--kiosk-hero); letter-spacing: var(--tracking-h1); line-height: var(--leading-heading); font-weight: 600; margin: 0; }
+
+/* ---------- bike locker picker: one row, one button per lock ---------- */
+.kiosk__picker { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
+.kiosk__lock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--space-9);
+  padding: var(--space-3) var(--space-1);
+  border: var(--border-hairline) solid var(--line);
+  background: var(--surface-sunk);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--size-spec);
+  font-variant-numeric: tabular-nums;
+  cursor: not-allowed;
+}
+.kiosk__lock .icon { width: var(--space-6); height: var(--space-6); }
+/* Available: green is a state signal (rail + icon + tint), never a solid fill. */
+.kiosk__lock--free {
+  border-color: var(--positive);
+  border-bottom-width: var(--border-rail);
+  background: var(--positive-tint);
+  color: var(--ink);
+  cursor: pointer;
+}
+.kiosk__lock--free .icon { color: var(--positive); }
+.kiosk__lock--free:active { background: var(--surface); }
+.kiosk__lock:disabled { opacity: 1; }
+.kiosk__content--wide { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+
+/* ---------- superadmin mode (bike stands) ---------- */
+.kiosk__admin { display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; justify-content: flex-start; }
+.kiosk__admin-head { justify-content: space-between; }
+/* Up to 15 locks (stand C) in 3 columns inside the frame; scrolls only if a stand ever has more. */
+.kiosk__admin-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.kiosk__admin-lock {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  align-items: baseline;
+  min-height: var(--space-8);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  border: var(--border-hairline) solid var(--line);
+  background: var(--surface-sunk);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+.kiosk__admin-name { grid-row: 1 / span 2; font-family: var(--font-mono); font-size: var(--size-body); font-variant-numeric: tabular-nums; align-self: center; }
+.kiosk__admin-holder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--size-spec); }
+.kiosk__admin-lock .label-mono { color: var(--ink-muted); }
+.kiosk__admin-lock--free .kiosk__admin-holder { color: var(--ink-muted); }
+.kiosk__admin-lock.is-selected { border-color: var(--ink); border-bottom-width: var(--border-rail); background: var(--surface); }
+
+/* ---------- your other lockers (footer icons + small detail popup) ---------- */
+.kiosk__others { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-3); border-left: var(--border-hairline) solid var(--line); }
+.kiosk__other-btn { position: relative; padding: var(--space-2) var(--space-3); }
+.kiosk__other-count {
+  position: absolute; top: calc(var(--space-1) * -1); right: calc(var(--space-1) * -1);
+  min-width: var(--space-4); padding: 0 var(--space-1);
+  background: var(--accent); color: var(--on-accent);
+  font-size: var(--size-spec); line-height: var(--space-4); text-align: center;
+}
+.kiosk-dialog--small[open] { width: min(calc(var(--space-9) * 7), calc(100vw - var(--space-6) * 2)); }
+.kiosk__other-title { display: flex; align-items: center; gap: var(--space-3); }
+.kiosk-dialog--small .dialog__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.kiosk-dialog--small .kiosk__lede { margin: 0; }
+#kiosk-other-body { gap: var(--space-4); }
+/* Parcel / food waiting: a slow fade in and out (icon only, so the button frame stays readable). */
+@keyframes kiosk-attention { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.kiosk__other-btn--attention .icon { animation: kiosk-attention 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .kiosk__other-btn--attention .icon { animation: none; } }
+
+/* ---------- maintenance: denser list for big groups (27 food lockers) ---------- */
+.kiosk__admin-list--dense { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* More room for the list, less for the side panel. */
+.kiosk__content:has(.kiosk__admin-list--dense) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+/* Stacked cell: name + how long on top, the holder below on the full width (names are not cut so early). */
+.kiosk__admin-list--dense .kiosk__admin-lock {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  row-gap: var(--space-1);
+  min-height: var(--space-8);
+  align-items: center;
+}
+.kiosk__admin-list--dense .kiosk__admin-name { grid-row: 1; grid-column: 1; }
+.kiosk__admin-list--dense .label-mono { grid-row: 1; grid-column: 2; white-space: nowrap; }
+.kiosk__admin-list--dense .kiosk__admin-holder { grid-row: 2; grid-column: 1 / span 2; }
+
+/* ---------- assign: on-screen keyboard with autocomplete ---------- */
+.kiosk-dialog--keys .dialog__body { padding: var(--space-4) var(--space-6); }
+.kiosk__assign { display: flex; flex-direction: column; gap: var(--space-3); }
+.kiosk__assign-input {
+  min-height: var(--space-7, 48px); padding: var(--space-2) var(--space-4);
+  border: var(--border-hairline) solid var(--line); border-bottom-width: var(--border-rail); border-bottom-color: var(--ink);
+  font-size: var(--size-h4); display: flex; align-items: center;
+}
+.kiosk__assign-input.is-empty { color: var(--ink-muted); }
+.kiosk__assign-people { display: flex; flex-wrap: wrap; gap: var(--space-2); min-height: calc(var(--space-7, 48px) * 2 + var(--space-2)); align-content: flex-start; }
+.kiosk__keys { display: flex; flex-direction: column; gap: var(--space-2); }
+.kiosk__keys-row { display: flex; justify-content: center; gap: var(--space-2); }
+.kiosk__key {
+  flex: 0 0 var(--space-8, 64px); height: var(--space-7, 48px);
+  border: var(--border-hairline) solid var(--line); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: var(--size-body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.kiosk__key:active { background: var(--accent); color: var(--on-accent); }
+.kiosk__key--wide { flex-basis: calc(var(--space-8, 64px) * 5); }
+/* Narrow side panel in maintenance mode: smaller number and text so the buttons always stay visible. */
+.kiosk__content:has(.kiosk__admin-list--dense) .kiosk__side { gap: var(--space-3); padding: var(--space-4); }
+.kiosk__content:has(.kiosk__admin-list--dense) .kiosk__side .kiosk__number { font-size: var(--size-h1); line-height: 1; }
+.kiosk__content:has(.kiosk__admin-list--dense) .kiosk__side .kiosk__lede { font-size: var(--size-body); }
+.kiosk__content:has(.kiosk__admin-list--dense) .kiosk__side .alert { padding: var(--space-2) var(--space-3); }
+.kiosk__content:has(.kiosk__admin-list--dense) .kiosk__side .alert .kiosk__lede { font-size: var(--size-body-sm); }
+.kiosk__number--sm { font-size: var(--size-h1); line-height: 1.1; }
+
+/* ---------- several parcels: unlock one by one ---------- */
+.kiosk__picklist { min-height: 0; gap: var(--space-4); justify-content: flex-start; }
+.kiosk__picklist-rows { display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.kiosk__picklist-row {
+  display: grid; grid-template-columns: minmax(var(--space-9), auto) minmax(0, 1fr) auto; align-items: center; gap: var(--space-5);
+  padding: var(--space-2) var(--space-4); border: var(--border-hairline) solid var(--line); background: var(--surface-sunk);
+}
+.kiosk__picklist-row .btn { padding: var(--space-2) var(--space-5); }
+.kiosk__picklist-name { font-family: var(--font-mono); font-size: var(--size-h3); font-variant-numeric: tabular-nums; }
+.kiosk__picklist-meta { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.kiosk__picklist-row.is-done { opacity: 0.6; }
+.kiosk__picklist .kiosk__hero { margin: 0; }
+.kiosk__picklist-title { margin: 0; font-size: var(--size-h2); letter-spacing: var(--tracking-h2, normal); line-height: var(--leading-heading); }
+.kiosk__picklist .alert { padding: var(--space-3) var(--space-4); }
+.kiosk__picklist { gap: var(--space-3); }
+.kiosk__picklist-row { padding: var(--space-1) var(--space-4); }
+/* Assign: person suggestion = name + e-mail (several accounts can share a name). */
+.kiosk__person { flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--space-2) var(--space-4); max-width: 100%; }
+.kiosk__person-name { font-size: var(--size-body); }
+.kiosk__person-mail { font-family: var(--font-mono); font-size: var(--size-spec); color: var(--ink-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kiosk__assign-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---------- cloak room: claim a locker (free lockers grid) ---------- */
+.kiosk__claim { min-height: 0; gap: var(--space-4); justify-content: flex-start; }
+.kiosk__claim-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-2); min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.kiosk__claim-grid .kiosk__lock { min-height: var(--space-8); }
+
+/* dense maintenance grid: the locker name never wraps (e.g. 3N-102) */
+.kiosk__admin-list--dense .kiosk__admin-name { white-space: nowrap; }
+
+/* The screen's own type icon (lock, shirt, bike, …): clearly bigger than the "other lockers" buttons beside it. */
+.kiosk__status > .kiosk__glyph { width: var(--space-8); height: var(--space-8); stroke-width: 1.1; margin-block: calc(-1 * var(--space-2)); color: var(--ink); flex: none; }
+/* Idle screen: the big type icon above the title. */
+.kiosk__main > .kiosk__glyph .icon { width: var(--space-9); height: var(--space-9); }
+
+/* Language switch (header): EN / SK / ES. Big enough to tap. */
+.kiosk__lang { display: flex; gap: var(--space-1); }
+.kiosk__lang-btn {
+  min-width: var(--space-7); min-height: var(--space-7); padding: 0 var(--space-2);
+  font: inherit; font-family: var(--font-mono, monospace); letter-spacing: .06em;
+  color: var(--ink-muted); background: transparent; border: var(--border-hairline) solid var(--line); cursor: pointer;
+}
+.kiosk__lang-btn.is-active { color: var(--surface, #000); background: var(--ink); border-color: var(--ink); }
+.kiosk__lang-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Tap paging for scrolling lists (the kiosk touchscreen may not swipe well): list + a column of ▲ page ▼. */
+.kiosk__scroll { display: flex; gap: var(--space-2); min-height: 0; flex: 0 1 auto; }
+.kiosk__scroll > :first-child { flex: 1 1 auto; min-width: 0; }
+.kiosk-dialog .kiosk__scroll { flex: 1 1 auto; }
+.kiosk__scroll-nav { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); flex: none; width: var(--space-8); }
+.kiosk__scroll-nav[hidden] { display: none; }
+.kiosk__scroll-nav .kiosk__scroll-btn { flex: 1 1 0; max-height: var(--space-9); }
+.kiosk__scroll-btn { min-width: var(--space-8); min-height: var(--space-7); padding: 0; justify-content: center; }
+.kiosk__scroll-btn .icon { width: var(--space-6); height: var(--space-6); }
+.kiosk__scroll-btn:disabled { opacity: .3; }
+.kiosk__scroll-page { text-align: center; }
+/* Assign: ◀ page ▶ in the last cell of the suggestions. */
+.kiosk__people-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.kiosk__people-nav .kiosk__scroll-btn { flex: 1 1 0; min-width: 0; align-self: stretch; }
